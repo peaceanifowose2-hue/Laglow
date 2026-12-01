@@ -19,6 +19,21 @@ if (key) {
     report.quota = details.flatMap(d => Array.isArray(d.violations) ? d.violations : []).map(v => ({ metric: safeEnum(v.quotaMetric), id: safeEnum(v.quotaId), value: safeEnum(String(v.quotaValue ?? '')) }));
     report.retryDelay = details.map(d => safeEnum(d.retryDelay)).find(Boolean);
     report.generatedContent = Boolean(body.candidates?.some(c => c.content?.parts?.some(p => typeof p.text === 'string' && p.text.trim())));
+    if (response.status === 404) {
+      const listing = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000', { headers: { 'x-goog-api-key': key }, signal: AbortSignal.timeout(15000) });
+      report.modelListStatus = listing.status;
+      const listed = await listing.json().catch(() => ({}));
+      const models = (listed.models || []).filter(m => m.supportedGenerationMethods?.includes('generateContent')).map(m => m.name?.replace(/^models\//, '')).filter(n => typeof n === 'string' && /^[a-zA-Z0-9._-]+$/.test(n));
+      report.availableModels = models;
+      report.alternativeChecks = [];
+      const candidates = models.filter(n => /flash/.test(n) && !/image|tts|audio|live|robotics|computer/.test(n)).sort((a,b) => b.localeCompare(a, undefined, { numeric: true })).slice(0, 2);
+      for (const candidate of candidates) {
+        const check = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidate)}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, signal: AbortSignal.timeout(20000), body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Reply with connected.' }] }], generationConfig: { maxOutputTokens: 64 } }) });
+        const content = await check.json().catch(() => ({}));
+        report.alternativeChecks.push({ model: candidate, httpStatus: check.status, providerStatus: content.error?.status || 'OK', generatedContent: Boolean(content.candidates?.some(c => c.content?.parts?.some(p => p.text?.trim()))) });
+        if (check.ok) break;
+      }
+    }
   } catch {
     report.providerStatus = 'NETWORK_OR_TIMEOUT';
   }
