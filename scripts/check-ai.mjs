@@ -26,7 +26,7 @@ if (key) {
       const models = (listed.models || []).filter(m => m.supportedGenerationMethods?.includes('generateContent')).map(m => m.name?.replace(/^models\//, '')).filter(n => typeof n === 'string' && /^[a-zA-Z0-9._-]+$/.test(n));
       report.availableModels = models;
       report.alternativeChecks = [];
-      const candidates = ['gemini-3.1-flash-lite', 'gemini-2.5-flash-lite', 'gemini-flash-latest'].filter(n => models.includes(n));
+      const candidates = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.5-flash'].filter(n => models.includes(n));
       report.alternativeChecks = await Promise.all(candidates.map(async candidate => {
         try {
           const check = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidate)}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, signal: AbortSignal.timeout(60000), body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Reply with the JSON object {"message":"connected","product_ids":[]}.' }] }], generationConfig: { maxOutputTokens: 512, responseMimeType: 'application/json', responseSchema: { type: 'OBJECT', properties: { message: { type: 'STRING' }, product_ids: { type: 'ARRAY', items: { type: 'STRING' } } }, required: ['message','product_ids'] } } }) });
