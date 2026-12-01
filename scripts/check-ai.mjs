@@ -1,6 +1,6 @@
 // Run explicitly on the server/build machine. Never prints credentials, prompts or model output.
 const key = process.env.GEMINI_API_KEY?.trim();
-const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
 const report = { configured: Boolean(key), model };
 if (key) {
   try {

@@ -1,5 +1,5 @@
 {
   "framework": "nextjs",
-  "buildCommand": "node scripts/check-ai.mjs && npm run build",
+  "buildCommand": "npm run build",
   "installCommand": "npm ci"
 }

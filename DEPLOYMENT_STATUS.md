@@ -19,7 +19,9 @@ A direct production deployment was completed without requiring GitHub. Vercel de
 
 - Provision the permanent owner administrator securely. There is no default admin password.
 - Enter and approve real product details, prices, inventory and actual delivery fees. Checkout remains intentionally gated until valid catalogue and delivery configuration exist.
-- A sensitive `GEMINI_API_KEY` is configured in Vercel Production, but live requests currently return the controlled temporarily-unavailable response. Provider key, quota, restrictions and model availability still need diagnosis. Do not describe Gemini as successfully tested. The deterministic urgent-reaction safety response works independently of the model.
+- A sensitive `GEMINI_API_KEY` is configured in Vercel Production. Provider diagnostics found that the old `gemini-2.5-flash` generation endpoint returns HTTP404. The same key successfully generated structured responses with `gemini-3.5-flash-lite` and `gemini-3.5-flash`. The configured model is now `gemini-3.5-flash-lite`; repeat live consultant checks after deployment. This fixes model configuration without changing or exposing the key. Product recommendations still require a verified catalogue. The deterministic urgent-reaction safety response works independently of the model.
+
+GitHub repository `peaceanifowose2-hue/Laglow` now contains the full approved source on `main`, and Git pushes trigger Vercel production builds. The earlier direct deployment is retained as history; routine deployment no longer depends on the private staging archive. `scripts/check-ai.mjs` is an explicit, secret-safe diagnostic tool and is not run during routine builds.
 
 Earlier README/HANDOVER statements that no deployment exists or no Gemini key has been configured reflect the initial handover; this file supersedes those statements only.
 
