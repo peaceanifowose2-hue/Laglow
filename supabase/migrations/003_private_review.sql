@@ -1,0 +1,3 @@
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) values('image-review','image-review',false,8388608,array['image/jpeg','image/png','image/webp']);
+create policy review_files_admin on storage.objects for all to authenticated using(public.is_admin() and bucket_id='image-review') with check(public.is_admin() and bucket_id='image-review');
+update image_reviews set url='/api/admin/image?path='||split_part(split_part(url,'/images/',2),'.webp',1)||'.webp' where url in('/images/IMG_7299.webp','/images/IMG_7301.webp','/images/IMG_7302.webp','/images/IMG_7305.webp','/images/IMG_7306.webp');
