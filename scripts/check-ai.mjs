@@ -27,13 +27,14 @@ if (key) {
       report.availableModels = models;
       report.alternativeChecks = [];
       const candidates = ['gemini-3.1-flash-lite', 'gemini-2.5-flash-lite', 'gemini-flash-latest'].filter(n => models.includes(n));
-      for (const candidate of candidates) {
-        const check = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidate)}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, signal: AbortSignal.timeout(20000), body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Reply with connected.' }] }], generationConfig: { maxOutputTokens: 64 } }) });
-        const content = await check.json().catch(() => ({}));
-        const extra = Array.isArray(content.error?.details) ? content.error.details : [];
-        report.alternativeChecks.push({ model: candidate, httpStatus: check.status, providerStatus: content.error?.status || 'OK', reasons: extra.map(d => safeEnum(d.reason)).filter(Boolean), quota: extra.flatMap(d => Array.isArray(d.violations) ? d.violations : []).map(v => ({ metric: safeEnum(v.quotaMetric), id: safeEnum(v.quotaId), value: safeEnum(String(v.quotaValue ?? '')) })), generatedContent: Boolean(content.candidates?.some(c => c.content?.parts?.some(p => p.text?.trim()))) });
-        if (check.ok) break;
-      }
+      report.alternativeChecks = await Promise.all(candidates.map(async candidate => {
+        try {
+          const check = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidate)}:generateContent`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, signal: AbortSignal.timeout(60000), body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Reply with the JSON object {"message":"connected","product_ids":[]}.' }] }], generationConfig: { maxOutputTokens: 512, responseMimeType: 'application/json', responseSchema: { type: 'OBJECT', properties: { message: { type: 'STRING' }, product_ids: { type: 'ARRAY', items: { type: 'STRING' } } }, required: ['message','product_ids'] } } }) });
+          const content = await check.json().catch(() => ({}));
+          const extra = Array.isArray(content.error?.details) ? content.error.details : [];
+          return { model: candidate, httpStatus: check.status, providerStatus: content.error?.status || 'OK', reasons: extra.map(d => safeEnum(d.reason)).filter(Boolean), quota: extra.flatMap(d => Array.isArray(d.violations) ? d.violations : []).map(v => ({ metric: safeEnum(v.quotaMetric), id: safeEnum(v.quotaId), value: safeEnum(String(v.quotaValue ?? '')) })), generatedContent: Boolean(content.candidates?.some(c => c.content?.parts?.some(p => p.text?.trim()))) };
+        } catch { return { model: candidate, providerStatus: 'NETWORK_OR_TIMEOUT' }; }
+      }));
     }
   } catch {
     report.providerStatus = 'NETWORK_OR_TIMEOUT';
